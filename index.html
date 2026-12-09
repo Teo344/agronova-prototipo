@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgroNova app prototipo</title>
+<meta name="claude:search" content="Prototipo funcional de una aplicación móvil para monitorear y controlar un vivero: sensores de temperatura, humedad, sustrato, flujo y presión de agua, alertas al celular, mapa de riesgo de enfermedades por bandeja, control de riego, cortinas y ventilación, y seguimiento de lotes. Se ve como un teléfono en un fondo verde con una guía de prueba paso a paso y botones para simular eventos como heladas, fugas o sustrato seco.">
+<meta name="theme-color" content="#0d3b2a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a calm, trustworthy field tool for a vivero manager; plain Spanish, short sentences.
+   IDEA: the phone in the encargado's pocket that watches the greenhouse when nobody is there.
+   PICTURE: the working app itself inside a phone, with a live map of trays coloured by risk.
+   COLOUR and TYPE: deep greenhouse green field, leaf green support, sun yellow accent; status red/amber/green with icons. Figtree.
+   LAYOUT: desktop = intro | phone | simulation panel; phone = full screen app with a floating Simular button. */
+:root{color-scheme:light dark;
+--deep:#0d3b2a;--leaf:#1f7a4c;--sun:#f2b134;
+--bg:light-dark(#f1f5ef,#0c1410);--card:light-dark(#fff,#15211a);--ink:light-dark(#13211a,#e6eee8);
+--mut:light-dark(#56685c,#98ad9f);--line:light-dark(#dce5dd,#25362b);--soft:light-dark(#e4efe6,#1a2b21);
+--ok:light-dark(#1d8148,#4cc27e);--warn:light-dark(#a96300,#f0ad3c);--crit:light-dark(#c42d2d,#f26b6b);--info:light-dark(#2263ab,#6aa8ec)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--deep) radial-gradient(1200px 700px at 15% 0%,#1d6a46 0%,transparent 60%);color:var(--ink);font:16px/1.5 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.stage{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) 400px minmax(0,340px);gap:40px;align-items:center;max-width:1320px;margin:auto;padding:24px 32px}
+.intro{color:#e9f3ec}
+.intro h1{font-size:46px;line-height:1.05;margin:0 0 14px;font-weight:800;text-wrap:balance}
+.intro p{color:#bcd5c4;max-width:34ch;margin:0 0 18px}
+.intro ul{list-style:none;padding:0;margin:0;display:grid;gap:8px;color:#d4e6da;font-size:15px}
+.intro li{display:flex;gap:10px;align-items:center}.intro li .i{color:var(--sun)}
+.phone{width:400px;height:min(860px,calc(100vh - 48px));min-height:640px;border-radius:52px;padding:12px;background:#07100b;box-shadow:0 40px 80px rgba(0,0,0,.45),inset 0 0 0 2px #23342a}
+.screen{position:relative;height:100%;border-radius:40px;overflow:hidden;background:var(--bg);display:flex;flex-direction:column}
+/* demo panel */
+.demo{background:light-dark(#fff,#132019);color:var(--ink);border-radius:24px;padding:20px;max-height:calc(100vh - 48px);overflow:auto;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.demo h2{font-size:22px;margin:0 0 4px;line-height:1.15}.demo>p{margin:0 0 14px;color:var(--mut);font-size:14px}
+.scn{display:grid;gap:8px}
+.scn button{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;min-height:44px}
+.scn button:hover{border-color:var(--leaf)}.scn b{display:block;font-size:15px}.scn small{color:var(--mut);font-size:13px;line-height:1.35;display:block}
+.scn .i{color:var(--leaf);margin-top:2px}
+.seg{display:flex;gap:6px;margin:14px 0 6px}.seg button{flex:1;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--leaf);border-color:var(--leaf);color:#fff}
+.demo h4{font-size:16px;margin:18px 0 8px}
+.prog{height:8px;border-radius:4px;background:var(--soft);margin:8px 0 12px;overflow:hidden}.prog i{display:block;height:100%;background:var(--ok);transition:width .4s}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.steps li{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px;border-radius:12px;background:var(--soft);font-size:14px;line-height:1.4}
+.steps .n{width:28px;height:28px;border-radius:50%;background:var(--card);border:2px solid var(--line);display:grid;place-items:center;font-weight:700;font-size:13px}
+.steps .n .i{width:16px;height:16px;stroke-width:3}
+.steps li.ok{opacity:.7}.steps li.ok .n{background:var(--ok);border-color:var(--ok);color:#fff}
+.steps li.cur{background:var(--card);box-shadow:inset 0 0 0 2px var(--leaf)}
+.steps b{display:block;font-size:15px}.steps small{display:block;color:var(--mut);font-size:13px;margin-top:3px}
+.steps li{cursor:pointer}.steps li:not(.cur) .dt{display:none}
+.steps .dt small b{display:inline;font-size:13px;color:var(--ink)}
+.fab{display:none}
+/* app */
+#login{flex:1;display:flex;flex-direction:column;padding:28px 24px 24px;overflow:auto;background:linear-gradient(180deg,#0f4a33 0%,#16603f 46%,var(--bg) 46.1%)}
+#login svg.art{width:100%;height:auto;margin:6px 0 8px}
+#login h2{font-size:34px;margin:0;line-height:1.05;color:var(--ink)}
+#login p{margin:6px 0 18px;color:var(--mut)}
+label.f{display:grid;gap:6px;font-weight:600;font-size:14px;margin-bottom:12px}
+.in{min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px;width:100%}
+.btn{min-height:46px;border-radius:14px;border:0;background:var(--leaf);color:#fff;font-weight:700;font-size:15px;padding:0 18px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.ghost{background:var(--soft);color:var(--ink)}.btn.sm{min-height:38px;font-size:14px;padding:0 12px;border-radius:11px}
+.btn.full{width:100%}.btn.danger{background:var(--crit)}
+.fine{font-size:13px;color:var(--mut);text-align:center;margin-top:12px}
+#main{flex:1;display:flex;flex-direction:column;min-height:0}
+.top{display:flex;align-items:center;gap:10px;padding:16px 16px 10px;background:var(--deep);color:#eaf4ee}
+.top .who{flex:1;line-height:1.2}.top small{display:block;color:#a9c9b4;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top b{font-size:17px}
+.ib{position:relative;width:42px;height:42px;border-radius:12px;border:0;background:rgba(255,255,255,.09);color:#eaf4ee;display:grid;place-items:center}
+.badge{position:absolute;top:4px;right:4px;min-width:18px;height:18px;border-radius:9px;background:var(--crit);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 4px;border:2px solid var(--deep)}
+.kit{display:flex;gap:8px;align-items:center;font-size:13px;color:#cfe3d6;padding:0 16px 12px;background:var(--deep)}
+.kit span{display:inline-flex;gap:4px;align-items:center;background:rgba(255,255,255,.08);border-radius:999px;padding:3px 9px}.kit .i{width:16px;height:16px}
+.kit .bad{background:rgba(242,177,52,.25);color:#ffe3a3}
+#view{flex:1;overflow:auto;padding:14px 14px 20px;display:grid;gap:12px;align-content:start}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);background:var(--card);padding:6px 4px 10px}
+.tabs button{border:0;background:none;display:grid;justify-items:center;gap:2px;font-size:12px;color:var(--mut);min-height:52px;padding-top:4px;font-weight:600}
+.tabs button[aria-current=page]{color:var(--leaf)}
+.tabs button[aria-current=page] .i{background:var(--soft);border-radius:10px;width:44px;padding:0 10px}
+h3{font-size:19px;margin:4px 2px 0;line-height:1.2}
+.sub{font-size:14px;color:var(--mut);margin:-6px 2px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.hero{display:flex;gap:12px;align-items:center;border-radius:20px;padding:16px;color:#fff}
+.hero .i{width:40px;height:40px;stroke-width:1.6}.hero b{font-size:19px;display:block;line-height:1.2}.hero span{font-size:14px;opacity:.9}
+.h-ok{background:linear-gradient(135deg,#1a7a47,#2c9a5d)}.h-warn{background:linear-gradient(135deg,#9a5a00,#c98411)}.h-crit{background:linear-gradient(135deg,#a8232b,#d24343)}.h-info{background:linear-gradient(135deg,#1d5596,#2f74c0)}
+.watch{display:flex;gap:10px;align-items:center;font-size:14px;background:var(--soft);border-radius:14px;padding:10px 12px}
+.watch .i{color:var(--leaf)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sens{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:18px;padding:12px;display:grid;gap:4px}
+.sens .hd{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--mut);font-weight:600}.sens .hd .i{width:18px;height:18px;color:var(--leaf)}
+.val{font-size:30px;font-weight:800;line-height:1.05;white-space:nowrap}.val small{font-size:15px;font-weight:600;color:var(--mut);margin-left:3px}
+.sp{width:100%;height:30px}.sp path{fill:none;stroke:var(--leaf);stroke-width:2;vector-effect:non-scaling-stroke}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:700;border-radius:999px;padding:2px 9px;white-space:nowrap;width:max-content;max-width:100%}
+.pill .i{width:15px;height:15px;stroke-width:2.4}
+.p-ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}.p-warn{background:color-mix(in srgb,var(--warn) 17%,transparent);color:var(--warn)}
+.p-crit{background:color-mix(in srgb,var(--crit) 15%,transparent);color:var(--crit)}.p-info{background:color-mix(in srgb,var(--info) 15%,transparent);color:var(--info)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.sb{justify-content:space-between}
+.kitrow{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kitrow div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;font-size:13px;color:var(--mut)}.kitrow b{display:block;color:var(--ink);font-size:15px}
+.al{display:grid;grid-template-columns:auto 1fr;gap:10px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:14px;padding:12px}
+.al>.i{color:var(--c);margin-top:2px}.al b{font-size:15px;display:block;line-height:1.25}.al p{margin:2px 0 6px;font-size:14px}.al small{color:var(--mut);font-size:13px}
+.al.st-atendida,.al.st-resuelta{--c:var(--line)!important;opacity:.8}
+.l-crit{--c:var(--crit)}.l-warn{--c:var(--warn)}.l-info{--c:var(--info)}.l-ok{--c:var(--ok)}
+.empty{text-align:center;color:var(--mut);font-size:14px;padding:18px}
+.meter{height:10px;border-radius:5px;background:var(--soft);overflow:hidden;position:relative}.meter i{display:block;height:100%;border-radius:5px;background:var(--leaf)}
+.meter.warn i{background:var(--warn)}.meter.crit i{background:var(--crit)}
+.meter em{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:14px}.kv span{color:var(--mut)}.kv b{text-align:right;white-space:nowrap}
+.tog{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.tog:first-of-type{border-top:0}
+.tog>div{flex:1}.tog b{display:block;font-size:15px}.tog small{color:var(--mut);font-size:13px;display:block;line-height:1.35}
+.tog>.i{color:var(--leaf)}
+.sw{width:52px;height:32px;border-radius:16px;border:0;background:var(--line);position:relative;flex:none}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.sw[aria-pressed=true]{background:var(--leaf)}.sw[aria-pressed=true]::after{transform:translateX(20px)}
+.diag{display:flex;gap:12px;align-items:center}.diag .i{width:34px;height:34px}
+table{width:100%;border-collapse:collapse;font-size:14px}th{font-size:13px;color:var(--mut);text-align:left;font-weight:600;padding:6px 4px}td{padding:7px 4px;border-top:1px solid var(--line)}
+tr.on td{background:color-mix(in srgb,var(--c) 14%,transparent);font-weight:700}
+.big{display:flex;gap:10px;align-items:stretch}.big>button{flex:1;min-height:60px;font-size:16px}
+.map{display:grid;gap:10px;background:light-dark(#e9efe6,#111b15);border-radius:18px;padding:12px;position:relative}
+.zone{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.zone h4{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between;gap:6px}.zone h4 span{color:var(--mut);font-weight:500}
+.trays{display:grid;gap:6px}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.tile{border:0;border-radius:10px;min-height:54px;display:grid;place-content:center;justify-items:center;gap:0;font-size:13px;line-height:1.2;color:var(--ink);transition:background .6s}
+.tile b{font-size:15px}.tile .i{width:15px;height:15px;stroke-width:2.4}
+.t-ok{background:color-mix(in srgb,var(--ok) 20%,var(--card))}.t-warn{background:color-mix(in srgb,var(--warn) 32%,var(--card))}.t-crit{background:color-mix(in srgb,var(--crit) 34%,var(--card));color:light-dark(#5e0d0d,#ffe1e1)}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:13px;color:var(--mut)}.legend span{display:inline-flex;gap:5px;align-items:center}.legend i{width:14px;height:14px;border-radius:4px;display:inline-block}
+.prod{display:grid;gap:6px}.prod b{font-size:16px}.prod em{font-style:normal;color:var(--mut);font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.kpis div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.kpis b{display:block;font-size:24px;font-weight:800;line-height:1.1;white-space:nowrap}.kpis span{font-size:13px;color:var(--mut);line-height:1.3;display:block}
+.bars{display:grid;gap:10px}.bars>div{display:grid;gap:4px}.bars .row{font-size:14px}
+.note{font-size:13px;color:var(--mut);margin:0 2px}
+/* overlays */
+.banner{position:absolute;left:10px;right:10px;top:10px;z-index:30;display:flex;gap:10px;background:light-dark(rgba(255,255,255,.97),rgba(32,44,37,.97));border-radius:18px;padding:12px;box-shadow:0 12px 30px rgba(0,0,0,.3);transform:translateY(-140%);transition:transform .35s ease;text-align:left;border:0;width:auto}
+.banner.show{transform:none}
+.banner .ap{width:38px;height:38px;border-radius:10px;background:var(--deep);color:#fff;display:grid;place-items:center;flex:none}
+.banner small{font-size:13px;color:var(--mut)}.banner b{display:block;font-size:15px;line-height:1.25}.banner p{margin:2px 0 0;font-size:14px;line-height:1.35}
+.toast{position:absolute;left:50%;bottom:86px;transform:translate(-50%,20px);opacity:0;z-index:25;background:#13211a;color:#fff;border-radius:999px;padding:9px 16px;font-size:14px;font-weight:600;transition:.25s;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:20;opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.open{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;max-height:88%;overflow:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:8px 16px 22px;transform:translateY(100%);transition:transform .3s ease;display:grid;gap:12px;align-content:start}
+.scrim.open .sheet{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 0}
+.sh{display:flex;align-items:center;gap:10px}.sh h3{flex:1;margin:0}
+.x{width:40px;height:40px;border-radius:12px;border:0;background:var(--soft);display:grid;place-items:center}
+.fig{position:relative;height:210px;background:var(--card);border:1px solid var(--line);border-radius:14px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.fig text{font-size:12px;fill:var(--mut)}
+.tip{position:absolute;top:6px;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600;padding:4px 8px;border-radius:8px;pointer-events:none;white-space:nowrap;transform:translateX(-50%);display:none}
+.wa{background:light-dark(#e7ddd3,#0b141a);border-radius:16px;padding:12px}
+.wa .hd{display:flex;gap:8px;align-items:center;background:#075e54;color:#fff;margin:-12px -12px 10px;padding:10px 12px;border-radius:16px 16px 0 0;font-size:14px;font-weight:600}
+.bub{background:light-dark(#fff,#1f2c34);border-radius:0 12px 12px 12px;padding:8px 10px;font-size:14px;max-width:88%;box-shadow:0 1px 1px rgba(0,0,0,.15)}.bub small{display:block;text-align:right;color:var(--mut);font-size:12px}
+pre.rep{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;font:14px/1.5 Figtree,system-ui,sans-serif;margin:0}
+.step{display:flex;align-items:center;gap:12px}.step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;font-weight:700}.step b{font-size:22px;min-width:2ch;text-align:center}
+input[type=range]{width:100%;accent-color:var(--leaf);min-height:32px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;font-size:14px;font-weight:600;min-height:38px}
+.chip[aria-pressed=true]{background:var(--leaf);color:#fff;border-color:var(--leaf)}
+@media(max-width:1100px){.stage{grid-template-columns:400px minmax(0,340px);justify-content:center}.intro{display:none}}
+@media(max-width:780px){
+ body{background:var(--bg)}
+ .stage{display:block;padding:0}
+ .phone{width:100%;height:100dvh;min-height:0;border-radius:0;padding:0;background:none;box-shadow:none}
+ .screen{border-radius:0}
+ .demo{position:fixed;left:0;right:0;bottom:0;z-index:50;max-height:80dvh;border-radius:24px 24px 0 0;transform:translateY(105%);transition:transform .3s}
+ .demo.show{transform:none}
+ .fab{display:flex;position:fixed;right:12px;bottom:86px;z-index:40;align-items:center;gap:6px;min-height:44px;border-radius:999px;border:0;background:var(--sun);color:#2a1d00;font-weight:700;padding:0 16px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></symbol>
+<symbol id="i-ctrl" viewBox="0 0 24 24"><path d="M4 6h9M19 6h1M4 12h3M13 12h7M4 18h11M21 18h-1"/><circle cx="16" cy="6" r="2.5"/><circle cx="10" cy="12" r="2.5"/><circle cx="18" cy="18" r="2.5"/></symbol>
+<symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></symbol>
+<symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 20c0-9 6-15 15-15 0 9-6 15-15 15zM5 20c3-5 6-8 10-10"/></symbol>
+<symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-7M3 20h18"/></symbol>
+<symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></symbol>
+<symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+<symbol id="i-therm" viewBox="0 0 24 24"><path d="M10 14V5a2 2 0 0 1 4 0v9a4 4 0 1 1-4 0zM12 9v7"/></symbol>
+<symbol id="i-drop" viewBox="0 0 24 24"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></symbol>
+<symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 20v-8M12 12c0-4-3-6-7-6 0 4 3 6 7 6zM12 10c0-3 2-5 6-5 0 3-2 5-6 5M4 20h16"/></symbol>
+<symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/></symbol>
+<symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></symbol>
+<symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 13a10 10 0 0 1 14 0M8.5 16.5a5 5 0 0 1 7 0M12 20h.01"/></symbol>
+<symbol id="i-signal" viewBox="0 0 24 24"><path d="M4 20v-3M9 20v-6M14 20v-9M19 20V5"/></symbol>
+<symbol id="i-batt" viewBox="0 0 24 24"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2M6 10v4"/></symbol>
+<symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v4M12 17.5v.5"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+<symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="i-curtain" viewBox="0 0 24 24"><path d="M3 3h18M5 3v18c3-3 5-9 5-18M19 3v18c-3-3-5-9-5-18"/></symbol>
+<symbol id="i-fan" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M12 10c-1-4 0-7 3-7s3 4-1 7M14 12c4-1 7 0 7 3s-4 3-7-1M12 14c1 4 0 7-3 7s-3-4 1-7M10 12c-4 1-7 0-7-3s4-3 7 1"/></symbol>
+<symbol id="i-valve" viewBox="0 0 24 24"><path d="M2 15h6M16 15h6M8 11h8v8H8zM12 11V6M9 6h6"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1 1 10 4a6 6 0 0 0 10 10z"/></symbol>
+<symbol id="i-cart" viewBox="0 0 24 24"><path d="M3 4h3l2 11h11l2-8H7"/><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/></symbol>
+<symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></symbol>
+<symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="i-logo" viewBox="0 0 24 24"><path d="M12 21v-7M12 14c0-5-3-8-8-8 0 5 3 8 8 8zM12 12c0-4 3-7 8-7 0 4-3 7-8 7"/><path d="M17 15.5a3 3 0 0 1 0 4M19.5 13.5a6 6 0 0 1 0 8"/></symbol>
+</svg>
+
+<div class="stage">
+  <aside class="intro">
+    <h1>AgroNova vigila el vivero cuando nadie está</h1>
+    <p>Prototipo funcional del aplicativo móvil del kit de monitoreo y control de Germitech. Los datos del kit son simulados: usa el panel de la derecha para provocar eventos.</p>
+    <ul>
+      <li><svg class="i"><use href="#i-check"/></svg>Medir: clima, sustrato, flujo y presión</li>
+      <li><svg class="i"><use href="#i-check"/></svg>Predecir: riesgo de enfermedad por bandeja</li>
+      <li><svg class="i"><use href="#i-check"/></svg>Actuar: riego, cortinas y ventilación desde el celular</li>
+      <li><svg class="i"><use href="#i-check"/></svg>Aprender: historial de lotes e informe mensual</li>
+    </ul>
+  </aside>
+
+  <div class="phone"><div class="screen" id="screen">
+    <section id="login">
+      <svg class="art" viewBox="0 0 320 170" aria-hidden="true">
+        <circle cx="262" cy="34" r="20" fill="#f2b134"/>
+        <path d="M20 150 L20 80 Q90 20 160 80 Q230 20 300 80 L300 150Z" fill="#cfe8d6" opacity=".95"/>
+        <path d="M20 80 Q90 20 160 80 Q230 20 300 80" fill="none" stroke="#ffffff" stroke-width="4"/>
+        <path d="M90 42v108M160 80v70M230 42v108" stroke="#fff" stroke-width="3" opacity=".8"/>
+        <rect x="14" y="148" width="292" height="10" rx="3" fill="#0b2e21"/>
+        <g fill="#1f7a4c"><g id="sd"><path d="M44 146v-14"/><ellipse cx="38" cy="130" rx="7" ry="4" transform="rotate(-25 38 130)"/><ellipse cx="50" cy="128" rx="7" ry="4" transform="rotate(25 50 128)"/></g>
+        <use href="#sd" x="34"/><use href="#sd" x="68"/><use href="#sd" x="102"/><use href="#sd" x="136"/><use href="#sd" x="170"/><use href="#sd" x="204"/><use href="#sd" x="238"/></g>
+        <g stroke="#1f7a4c" stroke-width="2.5"><path d="M44 146v-14M78 146v-14M112 146v-14M146 146v-14M180 146v-14M214 146v-14M248 146v-14M282 146v-14"/></g>
+        <rect x="150" y="96" width="20" height="28" rx="4" fill="#0d3b2a"/><circle cx="160" cy="106" r="3" fill="#4cc27e"/><path d="M160 96v-12" stroke="#0d3b2a" stroke-width="2"/>
+        <path d="M152 80a11 11 0 0 1 16 0M148 74a17 17 0 0 1 24 0" fill="none" stroke="#f2b134" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>
+      <h2>AgroNova</h2>
+      <p>Monitoreo y control de tu vivero, con alertas en el celular.</p>
+      <form id="lf">
+        <label class="f">Vivero
+          <select class="in" id="lv">
+            <option>Vivero Municipal de Rumiñahui</option>
+            <option>Vivero Naturaleza Viva (Aloasí)</option>
+          </select></label>
+        <label class="f">Usuario<input class="in" id="lu" value="encargado.produccion" autocomplete="off"></label>
+        <label class="f">Contraseña<input class="in" type="password" value="demo1234"></label>
+        <button class="btn full" type="submit">Ingresar</button>
+      </form>
+      <div class="fine">Prototipo para clase · datos del kit simulados</div>
+    </section>
+
+    <section id="main" hidden>
+      <header class="top">
+        <div class="who"><small id="vn"></small><b id="clk"></b></div>
+        <button class="ib" data-act="go:alertas" aria-label="Alertas"><svg class="i"><use href="#i-bell"/></svg><span class="badge" id="bdg" hidden></span></button>
+      </header>
+      <div class="kit" id="kit"></div>
+      <main id="view"></main>
+      <nav class="tabs" id="tabs">
+        <button data-act="go:inicio"><svg class="i"><use href="#i-home"/></svg>Inicio</button>
+        <button data-act="go:control"><svg class="i"><use href="#i-ctrl"/></svg>Control</button>
+        <button data-act="go:riesgo"><svg class="i"><use href="#i-map"/></svg>Riesgo</button>
+        <button data-act="go:lotes"><svg class="i"><use href="#i-chart"/></svg>Lotes</button>
+      </nav>
+    </section>
+
+    <button class="banner" id="banner"></button>
+    <div class="toast" id="toast"></div>
+    <div class="scrim" id="scrim"><div class="sheet" id="sheet"></div></div>
+  </div></div>
+
+  <aside class="demo" id="demo">
+    <h2>Cómo probar la app</h2>
+    <p>Sigue los 10 pasos en orden. Cada paso se marca solo cuando lo completas. Los botones de <b>Eventos del kit</b> simulan lo que pasaría en el vivero.</p>
+    <div class="row sb"><b id="pgt" style="font-size:15px"></b><button class="btn sm ghost" data-act="reset">Empezar de nuevo</button></div>
+    <div class="prog"><i id="pg"></i></div>
+    <ol class="steps" id="steps"></ol>
+    <h4>Eventos del kit</h4>
+    <div class="scn" id="scn"></div>
+    <h4>Tiempo del vivero</h4>
+    <p class="note" style="margin:0">Cada paso de la simulación avanza 10 minutos del reloj del vivero.</p>
+    <div class="seg" id="spd">
+      <button data-act="speed:0">Pausa</button><button data-act="speed:1">Normal</button><button data-act="speed:4">Rápido ×4</button>
+    </div>
+    <div class="seg">
+      <button data-act="skip:6">Avanzar 1 hora</button>
+      <button data-act="snd" id="sndb">Sonido</button>
+    </div>
+    <p class="note">Consejo: entre un paso y otro pulsa «Operación normal» para dejar el vivero sin fallas.</p>
+  </aside>
+</div>
+<button class="fab" data-act="demo"><svg class="i"><use href="#i-play"/></svg>Guía y eventos</button>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const DAYS=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
+const ZN={inv1:'Invernadero 1',inv2:'Invernadero 2',ext:'Camas exteriores'};
+const ZS={inv1:'Inv. 1',inv2:'Inv. 2',ext:'Exterior'};
+const ZP={inv1:'A',inv2:'B',ext:'C'};
+const TOFF={inv1:[0,-4,3,-2,5,1],inv2:[2,6,16,18,4,-3],ext:[-5,0,3,-2]};
+const HOFF={inv1:1,inv2:3,ext:-6};
+const LV={ok:'Bajo',warn:'Medio',crit:'Alto'};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=(n,d=0)=>Number(n).toFixed(d).replace('.',',');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic=n=>`<svg class="i" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const noise=a=>(Math.random()-.5)*2*a;
+const LIC={ok:'check',warn:'alert',crit:'alert',info:'info'};
+const pill=(l,t)=>`<span class="pill p-${l}">${ic(LIC[l])}${esc(t)}</span>`;
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const CFG=Object.assign({helada:4,seco:30,hr:90,push:true,wa:true,sms:true,vig:true,tel:'',sound:true},load('agronova-cfg')||{});
+
+const STEPS=[
+ {id:'login',t:'Ingresa a la app',d:'En el teléfono pulsa «Ingresar». El usuario y la clave ya vienen llenos.',v:'La pantalla Inicio con 4 lecturas que cambian solas.'},
+ {id:'sensor',t:'Mira el historial de un sensor',d:'En Inicio toca la tarjeta «Temperatura aire».',v:'La gráfica de las últimas 24 h. Pasa el cursor o el dedo encima para ver cada lectura.'},
+ {id:'helada',t:'Atiende una helada',d:'En «Eventos del kit» pulsa «Feriado frío». Cuando caiga el aviso arriba del teléfono, tócalo y elige «Cerrar cortinas».',v:'La alerta pasa a «Atendida» y en Control las cortinas quedan cerradas.'},
+ {id:'seco',t:'Riega a distancia',d:'Pulsa el evento «Sustrato seco en Invernadero 2». En la alerta elige «Regar 30 min».',v:'En Inicio sube el flujo de riego y el sustrato se recupera.'},
+ {id:'fuga',t:'Diagnostica una fuga',d:'Pulsa el evento «Fuga en la línea de riego» y abre la pestaña Control. Pulsa «Cerrar válvula» y luego «Marcar reparada».',v:'La tabla resalta en rojo la fila «Fuga»: flujo alto y presión baja.'},
+ {id:'auto',t:'Prueba el modo automático',d:'En Control activa «Modo automático». Después pulsa el evento «Aspersor tapado».',v:'La app detecta la falla y cierra la válvula sola, sin que nadie la toque.'},
+ {id:'riesgo',t:'Revisa el riesgo de hongos',d:'Pulsa el evento «Humedad alta», abre la pestaña Riesgo, toca una bandeja roja y elige «Encender ventilación».',v:'Las bandejas B3 y B4 en rojo; con el tiempo bajan a amarillo y verde.'},
+ {id:'kit',t:'Falla de luz e internet',d:'Pulsa los eventos «Corte de luz» y «Sin internet en el vivero».',v:'Arriba del teléfono cambia a «Batería» y «GSM»; las alertas salen solo por SMS.'},
+ {id:'ack',t:'Gestiona las alertas',d:'Toca la campana (arriba a la derecha), cambia a «Todas» y marca una alerta activa como «Atendida».',v:'El número rojo de la campana baja.'},
+ {id:'rep',t:'Cierra con el informe',d:'Abre la pestaña Lotes y toca «Informe mensual para jefatura».',v:'El informe con alertas atendidas y pérdidas evitadas, listo para copiar.'}];
+const LOTES=[
+ {id:'L-07',c:'Lechuga crespa',z:'inv1',n:4000,d:9,g:91,m:90,tp:'Germinación'},
+ {id:'L-08',c:'Col corazón de buey',z:'inv2',n:4000,d:6,g:84,m:90,tp:'Germinación'},
+ {id:'L-09',c:'Esquejes de romero',z:'ext',n:600,d:20,g:72,m:80,tp:'Enraizamiento'}];
+
+let S,timer,actx;
+function fresh(){return{min:3*1440+15*60+40,air:{t:17,h:66},soil:{inv1:60,inv2:56,ext:50},flow:0,press:3.1,valve:false,valveBy:null,progEnd:0,
+ curtains:false,fan:false,auto:false,hold:false,power:'red',bat:96,link:'wifi',fault:null,scn:{cold:false,humid:false,dry:false},
+ wet:{inv1:0,inv2:0,ext:0},liters:0,hist:{t:[],h:[],s:[],q:[]},alerts:[],active:{},seq:1,noFlow:0,saved:0,
+ prog:[{h:6,on:true},{h:14,on:true}],view:'inicio',af:'activas',sheet:null,hover:null,speed:1,vivero:'',done:[],sel:null}}
+function mark(id){if(S.done.includes(id))return;S.done.push(id);S.sel=null;const i=STEPS.findIndex(s=>s.id===id);renderSteps();setTimeout(()=>toast(`Paso ${i+1} completado`),900)}
+function renderSteps(){
+ const cur=S.sel??STEPS.findIndex(s=>!S.done.includes(s.id)),n=S.done.length;
+ $('#pgt').textContent=n===STEPS.length?'¡Recorrido completo!':`${n} de ${STEPS.length} pasos`;
+ $('#pg').style.width=(n/STEPS.length*100)+'%';
+ $('#steps').innerHTML=STEPS.map((s,i)=>`<li class="${S.done.includes(s.id)?'ok':''} ${i===cur?'cur':''}" data-act="stp:${i}"><span class="n">${S.done.includes(s.id)?ic('check'):i+1}</span><div><b>${s.t}</b><div class="dt"><small><b>Qué hacer:</b> ${s.d}</small><small><b>Qué verás:</b> ${s.v}</small></div></div></li>`).join('');
+}
+function init(){S=fresh();S.min-=1440;for(let i=0;i<144;i++)step(true);S.liters=0}
+
+const hour=()=>(S.min%1440)/60;
+const day=()=>Math.floor(S.min/1440)%7;
+function tstr(m=S.min){const d=Math.floor(m/1440)%7,x=m%1440;return `${DAYS[d]} ${String(Math.floor(x/60)).padStart(2,'0')}:${String(x%60).padStart(2,'0')}`}
+const curve=()=>S.scn.cold?{d:12,n:-1}:{d:21,n:8};
+function outT(h){const c=curve(),mid=(c.d+c.n)/2,amp=(c.d-c.n)/2;return mid+amp*Math.cos((h-14)/24*2*Math.PI)}
+const cover=()=>S.curtains?6:1.5;
+const fcMin=()=>curve().n+cover();
+const zoneH=z=>clamp(S.air.h+HOFF[z],0,100);
+const zoneRisk=z=>clamp(S.wet[z]*11+(S.air.t>=14&&S.air.t<=27?14:4)+(S.soil[z]>80?12:0),0,100);
+const trays=z=>{const r=zoneRisk(z);return TOFF[z].map((o,i)=>({id:ZP[z]+(i+1),z,r:Math.round(clamp(r+o,0,100))}))};
+const lvl=r=>r>=65?'crit':r>=35?'warn':'ok';
+const watch=()=>CFG.vig&&(day()>=5||hour()>=15.5||hour()<7);
+const avgSoil=()=>(S.soil.inv1+S.soil.inv2+S.soil.ext)/3;
+const minZone=()=>Object.keys(S.soil).reduce((a,b)=>S.soil[a]<=S.soil[b]?a:b);
+function chans(){if(S.link==='gsm')return['SMS'];const c=[];if(CFG.push)c.push('Push');if(CFG.wa)c.push('WhatsApp');if(CFG.sms)c.push('SMS');return c.length?c:['Push']}
+
+function diag(){
+ if(!S.valve)return{k:'reposo',lbl:'Riego en reposo',lvl:'ok',row:-1};
+ if(S.flow<.5)return S.noFlow>=2?{k:'nulo',lbl:'El riego no se realizó',lvl:'crit',row:3}:{k:'init',lbl:'Abriendo válvula…',lvl:'ok',row:-1};
+ if(S.flow>15&&S.press<1.6)return{k:'fuga',lbl:'Fuga en la línea',lvl:'crit',row:1};
+ if(S.flow<6&&S.press>3.2)return{k:'tapado',lbl:'Aspersor tapado o dañado',lvl:'warn',row:2};
+ return{k:'ok',lbl:'Riego correcto',lvl:'ok',row:0};
+}
+
+function step(silent){
+ S.min+=10;const h=hour(),mod=S.min%1440;
+ for(const p of S.prog)if(p.on&&mod===p.h*60&&!S.valve&&!S.hold){S.valve=true;S.valveBy='pulso';S.progEnd=S.min+30}
+ if(S.valveBy==='pulso'&&S.min>=S.progEnd){S.valve=false;S.valveBy=null}
+ S.air.t+=(outT(h)+cover()+(S.fan?-1:0)-S.air.t)*.25+noise(.12);
+ let hT=S.scn.humid?96:clamp(78-(S.air.t-12)*1.6,45,84)+(S.curtains?3:0);if(S.fan)hT-=22;
+ S.air.h=clamp(S.air.h+(hT-S.air.h)*.25+noise(.6),20,99);
+ const HY={none:[12,2.6],fuga:[21,.9],tapado:[3,3.7],sinagua:[0,.15]};
+ const [fT,pT]=S.valve?HY[S.fault||'none']:[0,S.fault==='sinagua'?.15:3.1];
+ S.flow=Math.max(0,S.flow+(fT-S.flow)*.7+(fT?noise(.3):0));
+ S.press=Math.max(0,S.press+(pT-S.press)*.7+noise(.04));
+ S.noFlow=S.valve&&S.flow<.5?S.noFlow+1:0;
+ S.liters+=S.flow*10;
+ const sun=h>=10&&h<16,g=S.valve&&S.flow>1?(S.fault?.7:4):0;
+ for(const z in S.soil)S.soil[z]=clamp(S.soil[z]-(.12+(sun?.18:0)+(z==='ext'?.05:0)+(S.scn.dry&&z==='inv2'?2.2:0))+g+noise(.1),5,95);
+ if(S.valve&&S.flow>1)S.scn.dry=false;
+ for(const z in S.wet)S.wet[z]=zoneH(z)>CFG.hr?S.wet[z]+1/6:Math.max(0,S.wet[z]-1/3);
+ S.bat=S.power==='bateria'?Math.max(0,S.bat-.5):Math.min(100,S.bat+.3);
+ const avg=avgSoil();
+ [['t',S.air.t],['h',S.air.h],['s',avg],['q',S.flow]].forEach(([k,v])=>{S.hist[k].push(v);if(S.hist[k].length>144)S.hist[k].shift()});
+ if(silent)return;
+ evalAlerts();
+ if(S.auto){
+  const d=diag(),ms=S.soil[minZone()];
+  if(S.valve&&['fuga','tapado','nulo'].includes(d.k)){S.valve=false;S.valveBy=null;S.hold=true;toast('Automático: válvula cerrada por falla');mark('auto')}
+  else if(!S.valve&&!S.hold&&ms<CFG.seco+5){S.valve=true;S.valveBy='auto';toast('Automático: riego iniciado')}
+  else if(S.valveBy==='auto'&&ms>=65){S.valve=false;S.valveBy=null;toast('Automático: riego terminado')}
+ }
+}
+
+function rules(){
+ const R=[],h=hour(),d=diag(),fm=fcMin();
+ R.push({k:'helada',on:(h>=16||h<7)&&!S.curtains&&fm<=CFG.helada,l:'crit',ti:'Helada prevista esta noche',tx:`Temperatura de ${fmt(fm,1)} °C prevista esta noche. Cierre las cortinas del invernadero.`,a:'cortinasCerrar',al:'Cerrar cortinas'});
+ R.push({k:'frio',on:S.air.t<=CFG.helada-1,l:'crit',ti:'Temperatura bajo el umbral',tx:`El invernadero está a ${fmt(S.air.t,1)} °C. Riesgo de daño por frío en las plántulas.`,a:'cortinasCerrar',al:'Cerrar cortinas'});
+ for(const z in S.soil)R.push({k:'seco-'+z,on:S.soil[z]<CFG.seco,l:'warn',z,ti:'Sustrato seco',tx:`Bandejas del ${ZN[z]} con sustrato seco (${Math.round(S.soil[z])} %).`,a:'regar',al:'Regar 30 min'});
+ R.push({k:'fuga',on:d.k==='fuga',l:'crit',ti:'Fuga en la línea de riego',tx:`Fuga detectada: hay flujo (${fmt(S.flow,1)} L/min), pero la presión bajó a ${fmt(S.press,1)} bar.`,a:'cerrar',al:'Cerrar válvula'});
+ R.push({k:'tapado',on:d.k==='tapado',l:'warn',ti:'Aspersor tapado o dañado',tx:`Flujo bajo (${fmt(S.flow,1)} L/min) con presión alta (${fmt(S.press,1)} bar). Revise los aspersores.`,a:'cerrar',al:'Cerrar válvula'});
+ R.push({k:'noriego',on:d.k==='nulo',l:'crit',ti:'El riego no se realizó',tx:'La válvula abrió, pero no pasa agua por la línea. Revise el suministro de agua.',a:'cerrar',al:'Cerrar válvula'});
+ for(const z in S.wet){const t=trays(z).filter(x=>x.r>=65);R.push({k:'riesgo-'+z,on:t.length>0,l:'warn',z,ti:'Riesgo alto de damping-off',tx:`${ZN[z]}, bandejas ${t.map(x=>x.id).join(', ')}: ${fmt(S.wet[z],1)} h con humedad sobre ${CFG.hr} %. Ventile y reduzca el riego en esa zona.`,a:'ventOn',al:'Encender ventilación'})}
+ R.push({k:'energia',on:S.power==='bateria',l:'info',ti:'Corte de energía',tx:`El kit sigue funcionando con batería (${Math.round(S.bat)} %) y panel solar.`});
+ R.push({k:'bateria',on:S.bat<20,l:'warn',ti:'Batería baja',tx:`Queda ${Math.round(S.bat)} % de batería en el kit.`});
+ R.push({k:'enlace',on:S.link!=='wifi',l:'info',ti:'Sin wifi en el vivero',tx:'El kit cambió a la red GSM: las alertas llegan por SMS.'});
+ return R;
+}
+function evalAlerts(){
+ for(const r of rules()){
+  const id=S.active[r.k];
+  if(r.on&&!id){const a={id:S.seq++,k:r.k,l:r.l,ti:r.ti,tx:r.tx,a:r.a||null,al:r.al||'',z:r.z||null,t:tstr(),st:'activa',ch:chans()};S.alerts.unshift(a);S.active[r.k]=a.id;notify(a)}
+  else if(!r.on&&id){const a=S.alerts.find(x=>x.id===id);if(a&&a.st==='activa')a.st='resuelta';delete S.active[r.k]}
+ }
+}
+
+/* feedback */
+let bT,tT;
+function notify(a){
+ const b=$('#banner');
+ b.innerHTML=`<span class="ap">${ic('logo')}</span><span><small>AgroNova · ${esc(a.ch.join(' · '))} · ahora</small><b>${esc(a.ti)}</b><p>${esc(a.tx)}</p></span>`;
+ b.dataset.act='alert:'+a.id;b.classList.add('show');clearTimeout(bT);bT=setTimeout(()=>b.classList.remove('show'),6500);
+ if(a.l!=='info'){try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}}
+ beep(a.l);
+ try{if(window.Notification&&Notification.permission==='granted'&&document.hidden)new Notification('AgroNova: '+a.ti,{body:a.tx,icon:'icon.svg'})}catch(e){}
+}
+function beep(l){
+ if(!CFG.sound||!actx)return;
+ try{const f=l==='crit'?[880,660,880]:l==='warn'?[740,740]:[600];f.forEach((hz,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=hz;o.type='sine';g.gain.setValueAtTime(.0001,actx.currentTime+i*.18);g.gain.exponentialRampToValueAtTime(.18,actx.currentTime+i*.18+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+i*.18+.16);o.connect(g).connect(actx.destination);o.start(actx.currentTime+i*.18);o.stop(actx.currentTime+i*.18+.17)})}catch(e){}
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('show'),2200)}
+
+/* views */
+const spark=a=>{const d=a.slice(-36),lo=Math.min(...d),hi=Math.max(...d),r=hi-lo||1;return `<svg class="sp" viewBox="0 0 100 30" preserveAspectRatio="none"><path d="${d.map((v,i)=>`${i?'L':'M'}${(i/(d.length-1)*100).toFixed(1)} ${(27-(v-lo)/r*24).toFixed(1)}`).join('')}"/></svg>`};
+function alertCard(a,acts=true){
+ const st={activa:'Activa',atendida:'Atendida',resuelta:'Resuelta'}[a.st];
+ return `<article class="al l-${a.l} st-${a.st}">${ic(LIC[a.l])}<div><b>${esc(a.ti)}</b><p>${esc(a.tx)}</p><small>${esc(a.t)} · ${st} · ${esc(a.ch.join(', '))}</small>
+ ${acts&&a.st==='activa'?`<div class="row" style="margin-top:8px">${a.a?`<button class="btn sm" data-act="aact:${a.id}">${esc(a.al)}</button>`:''}<button class="btn sm ghost" data-act="ack:${a.id}">Atendida</button><button class="btn sm ghost" data-act="alert:${a.id}">Ver</button></div>`:''}</div></article>`;
+}
+function vInicio(){
+ const act=S.alerts.filter(a=>a.st==='activa');
+ const w=act.some(a=>a.l==='crit')?'crit':act.some(a=>a.l==='warn')?'warn':act.length?'info':'ok';
+ const d=diag(),mz=minZone(),ms=S.soil[mz];
+ const C=[
+  {k:'t',i:'therm',n:'Temperatura aire',v:fmt(S.air.t,1),u:'°C',s:S.air.t<=CFG.helada?['crit','Helada']:S.air.t<CFG.helada+3?['warn','Baja']:S.air.t>32?['warn','Alta']:['ok','Normal']},
+  {k:'h',i:'drop',n:'Humedad aire',v:Math.round(S.air.h),u:'%',s:S.air.h>CFG.hr?['warn','Muy alta']:['ok','Normal']},
+  {k:'s',i:'sprout',n:'Sustrato',v:Math.round(avgSoil()),u:'%',s:ms<CFG.seco?['warn','Seco · '+ZS[mz]]:['ok','Normal']},
+  {k:'q',i:'gauge',n:'Riego',v:fmt(S.flow,1),u:'L/min',s:[d.lvl,d.k==='ok'?'Correcto':d.k==='reposo'?'En reposo':d.k==='init'?'Abriendo':d.k==='fuga'?'Fuga':d.k==='tapado'?'Tapado':'Sin agua']}];
+ return `<div class="hero h-${w}">${ic(w==='ok'?'check':LIC[w])}<div><b>${act.length?`${act.length} alerta${act.length>1?'s':''} activa${act.length>1?'s':''}`:'Todo en orden en el vivero'}</b><span>${act.length?esc(act[0].ti)+(act.length>1?` y ${act.length-1} más`:''):'Los 4 sensores reportan valores normales'}</span></div></div>
+ ${watch()?`<div class="watch">${ic('moon')}<span>Vigilancia activa: el equipo no está en el vivero. Las alertas llegan a tu celular.</span></div>`:''}
+ <div class="grid2">${C.map(c=>`<button class="sens" data-act="sensor:${c.k}"><span class="hd">${ic(c.i)}${c.n}</span><span class="val">${c.v}<small>${c.u}</small></span>${spark(S.hist[c.k])}${pill(c.s[0],c.s[1])}</button>`).join('')}</div>
+ <div class="kitrow"><div>Energía<b>${S.power==='red'?'Red eléctrica':'Batería'}</b>${Math.round(S.bat)} %</div><div>Conexión<b>${S.link==='wifi'?'Wifi':'GSM (SMS)'}</b>${S.link==='wifi'?'Señal buena':'Respaldo activo'}</div><div>Kit ESP32<b>4/4 sensores</b>Última lectura ${tstr().slice(4)}</div></div>
+ <div class="row sb"><h3>Últimas alertas</h3><button class="btn sm ghost" data-act="go:alertas">Ver todas</button></div>
+ ${S.alerts.slice(0,3).map(a=>alertCard(a)).join('')||'<div class="empty card">Sin alertas todavía. Usa el panel de simulación para provocar un evento.</div>'}`;
+}
+function vControl(){
+ const d=diag(),fp=clamp(S.flow/25*100,0,100),pp=clamp(S.press/4*100,0,100);
+ const M=[['Normal','Normal','Riego correcto','ok'],['Alto','Baja','Fuga','crit'],['Bajo','Alta','Aspersor tapado o dañado','warn'],['Nulo','—','El riego no se realizó','crit']];
+ return `<h3>Riego</h3>
+ <div class="card"><div class="diag" style="color:var(--${d.lvl})">${ic(d.lvl==='ok'?(S.valve?'drop':'valve'):'alert')}<div><b style="font-size:18px;color:var(--ink)">${d.lbl}</b><div style="font-size:14px;color:var(--mut)">Válvula ${S.valve?'abierta':'cerrada'}${S.valveBy==='pulso'?' · riego de 30 min':S.valveBy==='auto'?' · modo automático':''}</div></div></div>
+  <div style="display:grid;gap:10px;margin-top:12px">
+   <div><div class="row sb" style="font-size:14px"><span>Flujo (caudalímetro)</span><b>${fmt(S.flow,1)} L/min</b></div><div class="meter ${d.k==='fuga'?'crit':''}"><i style="width:${fp}%"></i></div></div>
+   <div><div class="row sb" style="font-size:14px"><span>Presión (transductor)</span><b>${fmt(S.press,1)} bar</b></div><div class="meter ${d.k==='tapado'?'warn':d.k==='fuga'||d.k==='nulo'?'crit':''}"><i style="width:${pp}%"></i></div></div>
+  </div></div>
+ <div class="big"><button class="btn ${S.valve?'danger':''}" data-act="do:valvula">${ic('valve')}${S.valve?'Cerrar válvula':'Abrir válvula'}</button></div>
+ ${S.fault&&!S.valve?`<div class="card row sb"><span style="font-size:14px;flex:1">¿Ya revisaron la línea de riego?</span><button class="btn sm" data-act="do:reparar">Marcar reparada</button></div>`:''}
+ <div class="card"><table><thead><tr><th>Flujo</th><th>Presión</th><th>Diagnóstico</th></tr></thead><tbody>${M.map((r,i)=>`<tr class="${i===d.row?'on':''}" style="--c:var(--${r[3]})"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody></table></div>
+ <div class="card">
+  <div class="tog">${ic('ctrl')}<div><b>Modo automático</b><small>Riega si el sustrato baja de ${CFG.seco+5} % y cierra la válvula si detecta una falla.</small></div><button class="sw" aria-pressed="${S.auto}" data-act="do:auto" aria-label="Modo automático"></button></div>
+  ${S.prog.map((p,i)=>`<div class="tog">${ic('clock')}<div><b>Riego programado ${String(p.h).padStart(2,'0')}:00</b><small>30 minutos · todas las líneas</small></div><button class="sw" aria-pressed="${p.on}" data-act="prog:${i}" aria-label="Riego de las ${p.h}:00"></button></div>`).join('')}
+  <div class="tog">${ic('drop')}<div><b>Agua usada en la demo</b><small>Según el caudalímetro</small></div><b>${fmt(S.liters,0)} L</b></div>
+ </div>
+ <h3>Clima del invernadero</h3>
+ <div class="card">
+  <div class="tog">${ic('curtain')}<div><b>Cortinas ${S.curtains?'cerradas':'abiertas'}</b><small>Cerradas guardan unos 4 °C más en la noche.</small></div><button class="sw" aria-pressed="${S.curtains}" data-act="do:cortinas" aria-label="Cortinas"></button></div>
+  <div class="tog">${ic('fan')}<div><b>Ventilación ${S.fan?'encendida':'apagada'}</b><small>Baja la humedad del aire y el riesgo de hongos.</small></div><button class="sw" aria-pressed="${S.fan}" data-act="do:ventilador" aria-label="Ventilación"></button></div>
+ </div>`;
+}
+function vRiesgo(){
+ const z=['inv1','inv2','ext'],T=Object.fromEntries(z.map(k=>[k,trays(k)]));
+ const tile=t=>`<button class="tile t-${lvl(t.r)}" data-act="tray:${t.id}" aria-label="Bandeja ${t.id}, riesgo ${LV[lvl(t.r)]}"><b>${t.id}</b><span>${lvl(t.r)==='crit'?ic('alert'):''}${t.r}</span></button>`;
+ return `<h3>Mapa de riesgo de enfermedades</h3><p class="sub">Índice de 0 a 100 por bandeja. Toca una bandeja para ver el detalle.</p>
+ <div class="map">${z.map(k=>`<div class="zone"><h4>${ZN[k]}<span>HR ${Math.round(zoneH(k))} %</span></h4><div class="trays ${k==='ext'?'g4':'g3'}">${T[k].map(tile).join('')}</div></div>`).join('')}</div>
+ <div class="legend"><span><i class="t-ok"></i>Bajo (0–34)</span><span><i class="t-warn"></i>Medio (35–64)</span><span><i class="t-crit"></i>Alto (65+)</span></div>
+ <div class="card"><table><thead><tr><th>Zona</th><th>Horas HR alta</th><th>Máximo</th></tr></thead><tbody>${z.map(k=>{const m=Math.max(...T[k].map(t=>t.r));return `<tr><td>${ZN[k]}</td><td>${fmt(S.wet[k],1)} h</td><td>${pill(lvl(m),LV[lvl(m)]+' · '+m)}</td></tr>`}).join('')}</tbody></table></div>
+ <details class="card"><summary><b>Cómo se calcula (reglas v1, sin IA)</b></summary><p style="font-size:14px;margin:8px 0 0">El riesgo sube 11 puntos por cada hora con humedad del aire sobre ${CFG.hr} %, suma 14 si la temperatura está entre 14 y 27 °C (templada, ideal para Pythium, Rhizoctonia y botrytis) y 12 si el sustrato está encharcado (más de 80 %). Cada bandeja ajusta según su ubicación: las cercanas a la puerta del Invernadero 2 acumulan más humedad. La versión 2 reemplazará estas reglas por un modelo entrenado con el historial del vivero.</p></details>`;
+}
+function vLotes(){
+ const g=Math.round(LOTES.reduce((a,l)=>a+l.g,0)/LOTES.length);
+ return `<h3>Lotes e informes</h3>
+ <div class="kpis"><div><b>${g} %</b><span>Germinación promedio</span></div><div><b>50 %</b><span>Lote de julio sin sistema</span></div><div><b>USD ${S.saved*400}</b><span>Pérdidas evitadas (estimado)</span></div></div>
+ <div class="card bars">${LOTES.map(l=>`<div><div class="row sb"><span>${l.id} · ${l.c}</span><b>${l.g} %</b></div><div class="meter ${l.g<l.m?'warn':''}"><i style="width:${l.g}%"></i><em style="left:${l.m}%" title="Meta ${l.m} %"></em></div></div>`).join('')}
+ <div><div class="row sb"><span>Julio, feriado frío (sin kit)</span><b>50 %</b></div><div class="meter crit"><i style="width:50%"></i></div></div>
+ <small style="color:var(--mut)">La línea vertical marca la meta de cada lote.</small></div>
+ ${LOTES.map(l=>{const r=Math.max(...trays(l.z).map(t=>t.r));return `<button class="card" style="text-align:left;display:grid;gap:4px" data-act="lote:${l.id}"><div class="row sb"><b>${l.id} · ${l.c}</b>${pill(lvl(r),'Riesgo '+LV[lvl(r)].toLowerCase())}</div><span style="font-size:14px;color:var(--mut)">${ZN[l.z]} · ${l.n.toLocaleString('es-EC')} plántulas · día ${l.d} · ${l.tp.toLowerCase()} ${l.g} %</span></button>`}).join('')}
+ <button class="btn full" data-act="rep">${ic('doc')}Informe mensual para jefatura</button>
+ <p class="note">Lotes de ejemplo. Pérdidas evitadas: USD 400 por cada alerta crítica atendida a tiempo (valor del lote según la entrevista).</p>`;
+}
+function vAlertas(){
+ const L=S.alerts.filter(a=>S.af==='todas'||a.st==='activa');
+ return `<div class="row"><button class="x" data-act="go:inicio" aria-label="Volver">${ic('back')}</button><h3 style="margin:0">Alertas</h3></div>
+ <div class="chips"><button class="chip" aria-pressed="${S.af==='activas'}" data-act="af:activas">Activas</button><button class="chip" aria-pressed="${S.af==='todas'}" data-act="af:todas">Todas (${S.alerts.length})</button></div>
+ ${L.map(a=>alertCard(a)).join('')||'<div class="empty card">No hay alertas activas.</div>'}`;
+}
+const VIEWS={inicio:vInicio,control:vControl,riesgo:vRiesgo,lotes:vLotes,alertas:vAlertas};
+const LIVE=['inicio','control','riesgo','alertas'];
+
+function header(){
+ $('#vn').textContent=S.vivero;$('#clk').textContent=tstr();
+ const n=S.alerts.filter(a=>a.st==='activa').length,b=$('#bdg');b.hidden=!n;b.textContent=n;
+ $('#kit').innerHTML=`<span class="${S.link==='wifi'?'':'bad'}">${ic(S.link==='wifi'?'wifi':'signal')}${S.link==='wifi'?'Wifi':'GSM'}</span><span class="${S.power==='red'?'':'bad'}">${ic(S.power==='red'?'bolt':'batt')}${S.power==='red'?'Red':'Batería'} ${Math.round(S.bat)} %</span><span>${ic('check')}Kit en línea</span>`;
+}
+function render(live){
+ header();
+ if(!live||LIVE.includes(S.view)){const v=$('#view'),y=v.scrollTop;v.innerHTML=VIEWS[S.view]();v.scrollTop=y}
+ document.querySelectorAll('#tabs button').forEach(b=>{if(b.dataset.act==='go:'+S.view)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ if(S.sheet&&(!live||['sensor','tray','lote'].includes(S.sheet.k)))updSheet();
+ document.querySelectorAll('#spd button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.act==='speed:'+S.speed));
+ $('#sndb').setAttribute('aria-pressed',!!CFG.sound);
+}
+function go(v){S.view=v;render();$('#view').scrollTop=0}
+
+/* sheets */
+const SEN={t:{n:'Temperatura del aire',u:'°C',d:1,c:'Sensor SHT31 / BME280 dentro del invernadero.',th:()=>CFG.helada,tl:'Umbral de helada'},
+ h:{n:'Humedad del aire',u:'%',d:0,c:'Sensor SHT31 / BME280. La humedad alta por varias horas eleva el riesgo de hongos.',th:()=>CFG.hr,tl:'Umbral de riesgo'},
+ s:{n:'Humedad del sustrato',u:'%',d:0,c:'Sensores capacitivos en las bandejas de cada zona. Promedio de las tres zonas.',th:()=>CFG.seco,tl:'Umbral de sustrato seco'},
+ q:{n:'Flujo de riego',u:'L/min',d:1,c:'Caudalímetro de pulso en la línea principal, junto al transductor de presión.',th:()=>null,tl:''}};
+function openSheet(k,arg){S.sheet={k,arg};S.hover=null;$('#scrim').classList.add('open');updSheet(true)}
+function closeSheet(){S.sheet=null;$('#scrim').classList.remove('open');if(ro)ro.disconnect()}
+let ro;
+function updSheet(full){
+ const sh=$('#sheet'),{k,arg}=S.sheet,top=t=>`<div class="grab"></div><div class="sh"><h3>${t}</h3><button class="x" data-act="close" aria-label="Cerrar">${ic('x')}</button></div>`;
+ if(k==='sensor'){
+  const m=SEN[arg],d=S.hist[arg],cur=d[d.length-1];
+  if(full){sh.innerHTML=top(m.n)+`<div class="val" id="sv"></div><div class="fig"><svg id="chart" role="img" aria-label="${m.n} en las últimas 24 horas"></svg><div class="tip" id="tip"></div></div><div class="card kv" id="sst"></div><div id="sx"></div><p class="note">${m.c} Toca o pasa el dedo sobre la gráfica para ver cada lectura.</p>`;
+   const s=$('#chart');s.onpointermove=e=>{const r=s.getBoundingClientRect(),n=S.hist[arg].length;S.hover=clamp(Math.round((e.clientX-r.left-40)/((r.width-50)/(n-1))),0,n-1);drawChart()};s.onpointerleave=()=>{S.hover=null;drawChart()};
+   if(ro)ro.disconnect();ro=new ResizeObserver(drawChart);ro.observe(s)}
+  $('#sv').innerHTML=`${fmt(cur,m.d)}<small>${m.u} ahora</small>`;
+  $('#sst').innerHTML=`<span>Mínimo 24 h</span><b>${fmt(Math.min(...d),m.d)} ${m.u}</b><span>Máximo 24 h</span><b>${fmt(Math.max(...d),m.d)} ${m.u}</b>${m.th()!=null?`<span>${m.tl}</span><b>${m.th()} ${m.u}</b>`:`<span>Presión actual</span><b>${fmt(S.press,1)} bar</b>`}`;
+  $('#sx').innerHTML=arg==='s'?`<div class="card bars">${Object.keys(S.soil).map(z=>`<div><div class="row sb"><span>${ZN[z]}</span><b>${Math.round(S.soil[z])} %</b></div><div class="meter ${S.soil[z]<CFG.seco?'warn':''}"><i style="width:${S.soil[z]}%"></i></div></div>`).join('')}</div>`:'';
+  drawChart();return;
+ }
+ if(k==='tray'){
+  const z=Object.keys(ZP).find(q=>ZP[q]===arg[0]),t=trays(z).find(x=>x.id===arg),l=lvl(t.r);
+  sh.innerHTML=top('Bandeja '+arg)+`<div class="row">${pill(l,'Riesgo '+LV[l].toLowerCase()+' · '+t.r)}<span class="note">${ZN[z]}</span></div>
+  <div class="card kv"><span>Humedad del aire en la zona</span><b>${Math.round(zoneH(z))} %</b><span>Horas con HR sobre ${CFG.hr} %</span><b>${fmt(S.wet[z],1)} h</b><span>Temperatura</span><b>${fmt(S.air.t,1)} °C</b><span>Humedad del sustrato</span><b>${Math.round(S.soil[z])} %</b></div>
+  <div class="card"><b>${l==='ok'?'Sin señales de riesgo':'Enfermedad probable: damping-off'}</b><p style="font-size:14px;margin:4px 0 0">${l==='ok'?'Las condiciones no favorecen hongos. Mantén el riego y la ventilación como hasta ahora.':'Pythium y Rhizoctonia atacan el cuello de la plántula cuando el ambiente sigue húmedo y templado. '+(S.fan?'La ventilación ya está encendida: el riesgo bajará en las próximas horas.':'Enciende la ventilación y reduce el riego en esta zona.')}</p></div>
+  ${l==='ok'?'':`<div class="row">${S.fan?'':`<button class="btn" data-act="do:ventOn">${ic('fan')}Encender ventilación</button>`}</div>`}`;return;
+ }
+ if(k==='alert'){
+  const a=S.alerts.find(x=>x.id===arg);if(!a){closeSheet();return}
+  sh.innerHTML=top(a.ti)+alertCard(a,false)+`<b style="font-size:15px">Así llega por WhatsApp</b><div class="wa"><div class="hd">${ic('logo')}AgroNova Alertas</div><div class="bub">⚠ ${esc(a.ti)}<br>${esc(a.tx)}<small>${esc(a.t.slice(4))}</small></div></div>
+  ${a.st==='activa'?`<div class="row">${a.a?`<button class="btn" data-act="aact:${a.id}">${esc(a.al)}</button>`:''}<button class="btn ghost" data-act="ack:${a.id}">Marcar atendida</button></div>`:`<p class="note">Esta alerta está ${a.st}.</p>`}`;return;
+ }
+ if(k==='lote'){
+  const l=LOTES.find(x=>x.id===arg),r=Math.max(...trays(l.z).map(t=>t.r)),ev=S.alerts.filter(a=>!a.z||a.z===l.z).slice(0,4);
+  sh.innerHTML=top(`${l.id} · ${l.c}`)+`<div class="card kv"><span>Zona</span><b>${ZN[l.z]}</b><span>Plántulas</span><b>${l.n.toLocaleString('es-EC')}</b><span>Días desde la siembra</span><b>${l.d}</b><span>${l.tp}</span><b>${l.g} % (meta ${l.m} %)</b><span>Sustrato ahora</span><b>${Math.round(S.soil[l.z])} %</b><span>Riesgo ahora</span><b>${LV[lvl(r)]} · ${r}</b></div>
+  <b style="font-size:15px">Eventos que afectan a este lote</b>${ev.map(a=>alertCard(a,false)).join('')||'<div class="empty card">Sin eventos registrados.</div>'}`;return;
+ }
+ if(k==='rep'){
+  const n=S.alerts.length,at=S.alerts.filter(a=>a.st==='atendida').length,g=Math.round(LOTES.reduce((a,l)=>a+l.g,0)/LOTES.length);
+  const txt=`INFORME MENSUAL DE PRODUCCIÓN\n${S.vivero}\nGenerado: ${tstr()}\n\nLotes activos: ${LOTES.length}\nGerminación promedio: ${g} % (meta 90 %)\nReferencia sin sistema (julio, feriado frío): 50 %\n\nAlertas generadas: ${n}\nAlertas atendidas: ${at}\nAlertas críticas atendidas a tiempo: ${S.saved}\nPérdidas evitadas estimadas: USD ${S.saved*400}\n(USD 400 por lote, según registros del vivero)\n\nAgua registrada por el caudalímetro: ${fmt(S.liters,0)} L\n\nConclusión: el monitoreo continuo permite actuar fuera del horario del equipo (noches, fines de semana y feriados) y documentar cada pérdida evitada.`;
+  sh.innerHTML=top('Informe para jefatura')+`<pre class="rep" id="rtx">${esc(txt)}</pre><button class="btn full" data-act="copy">Copiar informe</button>`;
+ }
+}
+function drawChart(){
+ const s=$('#chart');if(!s||!S.sheet||S.sheet.k!=='sensor')return;
+ const k=S.sheet.arg,m=SEN[k],W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const d=S.hist[k],n=d.length,th=m.th();
+ let lo=Math.min(...d),hi=Math.max(...d);if(th!=null){lo=Math.min(lo,th);hi=Math.max(hi,th)}
+ const pd=(hi-lo)*.12||1;lo-=pd;hi+=pd;if(k!=='t')lo=Math.max(0,lo);
+ const L=40,R=10,T=12,B=24,x=i=>L+i*(W-L-R)/(n-1),y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+ let g='';for(let j=0;j<4;j++){const v=lo+(hi-lo)*j/3;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${fmt(v,0)}</text>`}
+ for(let i=0;i<n;i++){const tm=S.min-(n-1-i)*10;if(tm%360===0)g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${String(Math.floor((tm%1440)/60)).padStart(2,'0')}:00</text>`}
+ if(th!=null)g+=`<line x1="${L}" x2="${W-R}" y1="${y(th)}" y2="${y(th)}" stroke="var(--crit)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${W-R}" y="${y(th)-5}" text-anchor="end" style="fill:var(--crit)">${m.tl}</text>`;
+ const p=d.map((v,i)=>`${i?'L':'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join('');
+ g+=`<path d="${p}L${x(n-1)} ${H-B}L${L} ${H-B}Z" fill="var(--leaf)" opacity=".1"/><path d="${p}" fill="none" stroke="var(--leaf)" stroke-width="2" stroke-linejoin="round"/>`;
+ const tip=$('#tip');
+ if(S.hover!=null){const i=S.hover;g+=`<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H-B}" stroke="var(--mut)"/><circle cx="${x(i)}" cy="${y(d[i])}" r="5" fill="var(--leaf)" stroke="var(--card)" stroke-width="2"/>`;
+  tip.style.display='block';tip.style.left=clamp(x(i),60,W-60)+'px';tip.textContent=`${tstr(S.min-(n-1-i)*10)} · ${fmt(d[i],m.d)} ${m.u}`}else tip.style.display='none';
+ s.innerHTML=g;
+}
+
+/* actions */
+function doAct(x){
+ if(x==='cortinas'){S.curtains=!S.curtains;toast(S.curtains?'Cortinas cerradas':'Cortinas abiertas')}
+ else if(x==='cortinasCerrar'){S.curtains=true;toast('Cortinas cerradas desde el celular')}
+ else if(x==='ventilador'){S.fan=!S.fan;toast(S.fan?'Ventilación encendida':'Ventilación apagada')}
+ else if(x==='valvula'){if(S.valve){S.valve=false;S.valveBy=null;toast('Válvula cerrada')}else{S.valve=true;S.valveBy='manual';toast('Válvula abierta')}}
+ else if(x==='regar'){S.valve=true;S.valveBy='pulso';S.progEnd=S.min+30;toast('Riego de 30 minutos iniciado')}
+ else if(x==='cerrar'){S.valve=false;S.valveBy=null;toast('Válvula cerrada')}
+ else if(x==='reparar'){if(S.fault==='fuga')mark('fuga');S.fault=null;S.hold=false;toast('Línea de riego marcada como reparada')}
+ else if(x==='auto'){S.auto=!S.auto;S.hold=false;toast(S.auto?'Modo automático activado':'Modo automático desactivado')}
+ else if(x==='ventOn'){S.fan=true;toast('Ventilación encendida')}
+ if(S.curtains&&(S.active.helada||S.active.frio||x==='cortinasCerrar'))mark('helada');
+ if(S.valve&&Object.keys(S.active).some(k=>k.startsWith('seco-')))mark('seco');
+ if(S.fan&&Object.keys(S.active).some(k=>k.startsWith('riesgo-')))mark('riesgo');
+ render();
+}
+const SCN=[
+ {id:'normal',i:'check',t:'Operación normal',d:'Quita fallas y vuelve al clima habitual.'},
+ {id:'helada',i:'moon',t:'Feriado frío: helada nocturna',d:'Sábado 17:00, la noche bajará cerca de 0 °C (caso de julio).'},
+ {id:'seco',i:'sprout',t:'Sustrato seco en Invernadero 2',d:'Las bandejas se secan rápido; nadie riega el fin de semana.'},
+ {id:'fuga',i:'drop',t:'Fuga en la línea de riego',d:'Abre la válvula: flujo alto con presión baja.'},
+ {id:'tapado',i:'gauge',t:'Aspersor tapado',d:'Abre la válvula: flujo bajo con presión alta.'},
+ {id:'sinagua',i:'valve',t:'El riego no se realizó',d:'La válvula abre pero no llega agua.'},
+ {id:'humedad',i:'map',t:'Humedad alta: riesgo de hongos',d:'Varias horas sobre 90 % de HR; aparecen bandejas en rojo.'},
+ {id:'luz',i:'batt',t:'Corte de luz',d:'El kit pasa a batería y panel solar.'},
+ {id:'red',i:'signal',t:'Sin internet en el vivero',d:'El kit cambia a GSM y avisa por SMS.'}];
+function scenario(id){
+ const n=()=>{S.scn={cold:false,humid:false,dry:false};S.fault=null;S.hold=false;S.power='red';S.link='wifi';S.fan=false};
+ if(id==='normal'){n();S.valve=false;S.valveBy=null;S.curtains=false}
+ if(id==='helada'){S.scn.cold=true;S.curtains=false;S.min=Math.floor(S.min/1440)*1440;while(day()!==5)S.min+=1440;S.min+=17*60}
+ if(id==='seco'){S.scn.dry=true;S.soil.inv2=Math.min(S.soil.inv2,34)}
+ if(['fuga','tapado','sinagua'].includes(id)){S.fault=id;S.hold=false;S.valve=true;S.valveBy='manual';S.noFlow=0}
+ if(id==='humedad'){S.scn.humid=true;S.fan=false;S.air.h=94;S.wet.inv2=Math.max(S.wet.inv2,4.5);S.wet.inv1=Math.max(S.wet.inv1,2.5);if(S.air.t<15)S.air.t=17}
+ if(id==='luz')S.power='bateria';
+ if(id==='red')S.link='gsm';
+ if(S.power==='bateria'&&S.link==='gsm')mark('kit');
+ step();render();toast('Simulación: '+SCN.find(s=>s.id===id).t);$('#demo').classList.remove('show');
+}
+function setSpeed(x){S.speed=x;clearInterval(timer);if(x>0)timer=setInterval(()=>{step();render(true)},1500/x);render(true)}
+function reset(){clearInterval(timer);const v=S.vivero;init();S.vivero=v;closeSheet();setSpeed(1);go('inicio');renderSteps();if(!$('#main').hidden)mark('login');toast('Demo reiniciada')}
+
+$('#scn').innerHTML=SCN.map(s=>`<button data-act="scn:${s.id}">${ic(s.i)}<span><b>${s.t}</b><small>${s.d}</small></span></button>`).join('');
+
+document.addEventListener('click',e=>{
+ if(!actx){try{actx=new (window.AudioContext||window.webkitAudioContext)()}catch(err){}}
+ if(e.target.id==='scrim'){closeSheet();return}
+ const b=e.target.closest('[data-act]');if(!b)return;
+ const [k,v]=b.dataset.act.split(':'),inApp=!$('#main').hidden;
+ if(!inApp&&!['demo','snd','stp'].includes(k)){if(k==='scn'||k==='speed'||k==='skip'||k==='reset')toast('Primero ingresa a la app');return}
+ const al=()=>S.alerts.find(a=>a.id===+v);
+ switch(k){
+  case 'go':closeSheet();go(v);break;
+  case 'sensor':openSheet('sensor',v);mark('sensor');break;
+  case 'tray':openSheet('tray',v);break;
+  case 'lote':openSheet('lote',v);break;
+  case 'rep':openSheet('rep');mark('rep');break;
+  case 'alert':$('#banner').classList.remove('show');openSheet('alert',+v);break;
+  case 'close':closeSheet();break;
+  case 'aact':{const a=al();if(a){a.st='atendida';if(a.l==='crit')S.saved++;closeSheet();doAct(a.a)}break}
+  case 'ack':{const a=al();if(a){a.st='atendida';if(a.l==='crit')S.saved++;toast('Alerta marcada como atendida');mark('ack');if(S.sheet)closeSheet();render()}break}
+  case 'do':doAct(v);break;
+  case 'prog':S.prog[+v].on=!S.prog[+v].on;render();break;
+  case 'af':S.af=v;render();break;
+  case 'copy':{const t=$('#rtx').textContent;Promise.resolve().then(()=>navigator.clipboard.writeText(t)).then(()=>toast('Informe copiado')).catch(()=>{const r=document.createRange();r.selectNodeContents($('#rtx'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Texto seleccionado: cópialo con Ctrl+C')});break}
+  case 'scn':scenario(v);break;
+  case 'speed':setSpeed(+v);break;
+  case 'skip':for(let i=0;i<+v;i++)step();render(true);toast('El vivero avanzó 1 hora');break;
+  case 'snd':CFG.sound=!CFG.sound;save('agronova-cfg',CFG);$('#sndb').setAttribute('aria-pressed',CFG.sound);break;
+  case 'stp':S.sel=+v;renderSteps();break;
+  case 'demo':$('#demo').classList.toggle('show');break;
+  case 'reset':reset();break;
+ }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sheet)closeSheet()});
+$('#lf').addEventListener('submit',e=>{e.preventDefault();S.vivero=$('#lv').value;$('#login').hidden=true;$('#main').hidden=false;S.view='inicio';setSpeed(S.speed||1);mark('login')});
+
+init();
+renderSteps();
+$('#sndb').setAttribute('aria-pressed',!!CFG.sound);
+if(location.protocol.startsWith('http')&&'serviceWorker' in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+}
+</script>
+</body>
+</html>
